@@ -56,7 +56,13 @@
     "about": "Hakkında",
     "userReviews": "Değerlendirmeler",
     "notFound": "Mekan bulunamadı.",
-    "loading": "Mekan bilgileri yükleniyor…"
+    "loading": "Mekan bilgileri yükleniyor…",
+    "newestFirst": "En yeniden eskiye",
+    "previous": "Önceki yorum",
+    "next": "Sonraki yorum",
+    "reviewPosition": "Yorum {current} / {total}",
+    "readMore": "Devamını oku",
+    "showLess": "Daha az göster"
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",

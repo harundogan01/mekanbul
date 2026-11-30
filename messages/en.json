@@ -56,7 +56,13 @@
     "about": "About",
     "userReviews": "Reviews",
     "notFound": "Place not found.",
-    "loading": "Loading place details…"
+    "loading": "Loading place details…",
+    "newestFirst": "Newest first",
+    "previous": "Previous review",
+    "next": "Next review",
+    "reviewPosition": "Review {current} of {total}",
+    "readMore": "Read more",
+    "showLess": "Show less"
   },
   "NotFound": {
     "title": "Page not found",

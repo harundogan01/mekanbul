@@ -8,6 +8,7 @@ import { getPlace } from "@/lib/places";
 import { photoSrc } from "@/lib/place-types";
 import { Rating } from "@/components/Rating";
 import { OpenBadge } from "@/components/OpenBadge";
+import { ReviewCarousel, type Review } from "@/components/ReviewCarousel";
 
 type Props = PageProps<"/[locale]/place/[id]">;
 
@@ -44,6 +45,16 @@ async function PlaceDetailsView({ params }: { params: Props["params"] }) {
 
   const photos = place.photos?.slice(0, 5) ?? [];
   const hours = place.currentOpeningHours?.weekdayDescriptions;
+  // Yorumlar en yeniden eskiye
+  const reviews: Review[] = [...(place.reviews ?? [])]
+    .sort((a, b) => (b.publishTime ?? "").localeCompare(a.publishTime ?? ""))
+    .map((r) => ({
+      id: r.name,
+      author: r.authorAttribution?.displayName,
+      rating: r.rating,
+      relativeTime: r.relativePublishTimeDescription,
+      text: r.text?.text,
+    }));
   const hasContact = Boolean(place.nationalPhoneNumber || place.websiteUri);
 
   return (
@@ -83,33 +94,15 @@ async function PlaceDetailsView({ params }: { params: Props["params"] }) {
         )}
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+        <div className="flex min-w-0 flex-col gap-6 lg:col-span-2">
           {place.editorialSummary?.text && (
             <section className="flex flex-col gap-2">
               <h2 className="text-lg font-semibold">{t("about")}</h2>
               <p className="text-pretty">{place.editorialSummary.text}</p>
             </section>
           )}
-          {place.reviews && place.reviews.length > 0 && (
-            <section className="flex flex-col gap-3">
-              <h2 className="text-lg font-semibold">{t("userReviews")}</h2>
-              <ul className="flex flex-col gap-3">
-                {place.reviews.map((r) => (
-                  <li key={r.name} className="rounded-2xl border border-border bg-surface p-4">
-                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-medium">{r.authorAttribution?.displayName}</span>
-                      <span className="flex items-center gap-3 text-sm text-muted">
-                        <Rating value={r.rating} />
-                        {r.relativePublishTimeDescription}
-                      </span>
-                    </div>
-                    {r.text?.text && <p className="line-clamp-6 text-sm text-pretty">{r.text.text}</p>}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
+          {reviews.length > 0 && <ReviewCarousel reviews={reviews} />}
         </div>
 
         <aside className="flex flex-col gap-4">

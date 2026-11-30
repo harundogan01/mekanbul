@@ -30,6 +30,7 @@ export type PlaceDetails = PlaceSummary & {
     name: string;
     rating?: number;
     relativePublishTimeDescription?: string;
+    publishTime?: string;
     text?: LocalizedText;
     authorAttribution?: { displayName?: string };
   }[];
