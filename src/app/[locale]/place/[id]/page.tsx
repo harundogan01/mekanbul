@@ -44,6 +44,7 @@ async function PlaceDetailsView({ params }: { params: Props["params"] }) {
 
   const photos = place.photos?.slice(0, 5) ?? [];
   const hours = place.currentOpeningHours?.weekdayDescriptions;
+  const hasContact = Boolean(place.nationalPhoneNumber || place.websiteUri);
 
   return (
     <article className="flex flex-col gap-8">
@@ -125,33 +126,43 @@ async function PlaceDetailsView({ params }: { params: Props["params"] }) {
               </ul>
             </section>
           )}
-          <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 text-sm">
-            <h2 className="mb-1 font-semibold">{t("contact")}</h2>
-            {place.nationalPhoneNumber && (
-              <a href={`tel:${place.internationalPhoneNumber ?? place.nationalPhoneNumber}`} className="flex items-center gap-2 hover:text-accent">
-                <Phone className="size-4" aria-hidden />
-                <span className="sr-only">{t("phone")}: </span>
-                {place.nationalPhoneNumber}
-              </a>
-            )}
-            {place.websiteUri && (
-              <a href={place.websiteUri} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-accent">
-                <Globe className="size-4" aria-hidden />
-                <span className="truncate">{t("website")}</span>
-              </a>
-            )}
-            {place.googleMapsUri && (
-              <a
-                href={place.googleMapsUri}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-2 inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-medium text-accent-foreground hover:opacity-90"
-              >
-                {t("openInMaps")}
-                <ExternalLink className="size-4" aria-hidden />
-              </a>
-            )}
-          </section>
+          {hasContact && (
+            <section className="flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 text-sm">
+              <h2 className="mb-1 font-semibold">{t("contact")}</h2>
+              {place.nationalPhoneNumber && (
+                <a
+                  href={`tel:${place.internationalPhoneNumber ?? place.nationalPhoneNumber}`}
+                  className="flex items-center gap-2 hover:text-accent"
+                >
+                  <Phone className="size-4" aria-hidden />
+                  <span className="sr-only">{t("phone")}: </span>
+                  {place.nationalPhoneNumber}
+                </a>
+              )}
+              {place.websiteUri && (
+                <a
+                  href={place.websiteUri}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 hover:text-accent"
+                >
+                  <Globe className="size-4" aria-hidden />
+                  <span className="truncate">{t("website")}</span>
+                </a>
+              )}
+            </section>
+          )}
+          {place.googleMapsUri && (
+            <a
+              href={place.googleMapsUri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-sm font-medium text-accent-foreground hover:opacity-90"
+            >
+              {t("openInMaps")}
+              <ExternalLink className="size-4" aria-hidden />
+            </a>
+          )}
         </aside>
       </div>
     </article>

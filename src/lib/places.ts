@@ -91,6 +91,157 @@ export type SearchParams = {
   locale: string;
 };
 
+/**
+ * Sonuçların öncelik vereceği ülke. Google, belirsiz aramaları (ör. "Kartal")
+ * isteğin geldiği yere göre yorumlar; bunu sabitleyerek sunucunun nerede
+ * çalıştığından bağımsız, tutarlı sonuçlar alınır.
+ */
+const REGION_CODE = "TR";
+
+/** "Tümü" seçiliyken aranan varsayılan mekan türleri */
+const DEFAULT_TYPES = ["cafe", "restaurant", "coworking_space", "bar", "bakery"];
+
+/** Mekan değil, bölge/adres anlamına gelen Google türleri */
+const AREA_TYPES = new Set([
+  "country",
+  "administrative_area_level_1",
+  "administrative_area_level_2",
+  "administrative_area_level_3",
+  "administrative_area_level_4",
+  "administrative_area_level_5",
+  "administrative_area_level_6",
+  "administrative_area_level_7",
+  "locality",
+  "sublocality",
+  "sublocality_level_1",
+  "sublocality_level_2",
+  "sublocality_level_3",
+  "sublocality_level_4",
+  "sublocality_level_5",
+  "neighborhood",
+  "colloquial_area",
+  "postal_code",
+  "postal_town",
+  "route",
+  "street_address",
+  "premise",
+  "plus_code",
+  "political",
+  "geocode",
+]);
+
+/** Belirsiz aramalarda sorguya eklenen tür kelimeleri (bölge Türkiye olduğu için Türkçe) */
+const FALLBACK_WORDS: Record<PlaceType | "all", string> = {
+  all: "kafe restoran",
+  cafe: "kafe",
+  restaurant: "restoran",
+  coworking_space: "ortak çalışma alanı",
+  bar: "bar",
+  bakery: "fırın pastane",
+  library: "kütüphane",
+};
+
+type LatLng = { latitude: number; longitude: number };
+
+/** Text Search'te bölge tespiti için ek olarak istenen alanlar */
+type TextResult = PlaceSummary & {
+  types?: string[];
+  location?: LatLng;
+  viewport?: { low: LatLng; high: LatLng };
+};
+
+const isArea = (p: TextResult) =>
+  !p.types?.includes("establishment") &&
+  (p.types ?? []).some((t) => AREA_TYPES.has(t));
+
+/** İki nokta arası mesafe (metre) */
+function distance(a: LatLng, b: LatLng) {
+  const R = 6371000;
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+/** Bölgenin büyüklüğüne göre arama yarıçapı: 1-5 km arası */
+function areaRadius(p: TextResult) {
+  if (!p.viewport) return 2000;
+  const half = distance(p.viewport.low, p.viewport.high) / 2;
+  return Math.min(Math.max(half, 1000), 5000);
+}
+
+async function nearby(
+  center: LatLng,
+  radius: number,
+  type: PlaceType | undefined,
+  locale: string,
+): Promise<PlaceSummary[]> {
+  const res = await placesFetch("/places:searchNearby", {
+    method: "POST",
+    fieldMask: SUMMARY_FIELDS.map((f) => `places.${f}`),
+    body: JSON.stringify({
+      includedTypes: type ? [type] : DEFAULT_TYPES,
+      maxResultCount: 20,
+      rankPreference: "POPULARITY",
+      languageCode: locale,
+      regionCode: REGION_CODE,
+      locationRestriction: { circle: { center, radius } },
+    }),
+  });
+  if (!res.ok) {
+    throw new PlacesError(`Places nearby search failed: ${res.status} ${await res.text()}`);
+  }
+  const data = (await res.json()) as { places?: PlaceSummary[] };
+  return data.places ?? [];
+}
+
+async function textSearch(
+  textQuery: string,
+  type: PlaceType | undefined,
+  locale: string,
+  bias?: LatLng,
+): Promise<TextResult[]> {
+  const res = await placesFetch("/places:searchText", {
+    method: "POST",
+    fieldMask: [...SUMMARY_FIELDS, "types", "location", "viewport"].map((f) => `places.${f}`),
+    body: JSON.stringify({
+      textQuery,
+      ...(type ? { includedType: type } : {}),
+      pageSize: 20,
+      languageCode: locale,
+      regionCode: REGION_CODE,
+      ...(bias ? { locationBias: { circle: { center: bias, radius: 3000 } } } : {}),
+    }),
+  });
+  if (!res.ok) {
+    throw new PlacesError(`Places search failed: ${res.status} ${await res.text()}`);
+  }
+  return ((await res.json()) as { places?: TextResult[] }).places ?? [];
+}
+
+/**
+ * Bir bölgedeki popüler mekanlar. Arama dairesi komşu bölgelere taşabileceği
+ * için adresinde bölgenin adı geçen mekanlar öne alınır.
+ */
+async function placesInArea(
+  area: TextResult & { location: LatLng },
+  type: PlaceType | undefined,
+  locale: string,
+): Promise<PlaceSummary[]> {
+  const places = await nearby(area.location, areaRadius(area), type, locale);
+  const name = area.displayName?.text.toLocaleLowerCase("tr");
+  if (!name) return places;
+  const inArea = (p: PlaceSummary) =>
+    p.formattedAddress?.toLocaleLowerCase("tr").includes(name) ?? false;
+  return [...places.filter(inArea), ...places.filter((p) => !inArea(p))];
+}
+
+const hasLocation = (p: TextResult): p is TextResult & { location: LatLng } =>
+  p.location !== undefined;
+
 export async function searchPlaces({
   query,
   type,
@@ -101,49 +252,39 @@ export async function searchPlaces({
   "use cache";
   cacheLife("hours");
 
-  const hasLocation = lat !== undefined && lng !== undefined;
-  const circle = hasLocation
-    ? { center: { latitude: lat, longitude: lng }, radius: 3000 }
-    : undefined;
+  const userLocation =
+    lat !== undefined && lng !== undefined ? { latitude: lat, longitude: lng } : undefined;
 
-  let res: Response;
-  if (!query && circle) {
-    // Metin yok ama konum var: yakındaki mekanlar
-    res = await placesFetch("/places:searchNearby", {
-      method: "POST",
-      fieldMask: SUMMARY_FIELDS.map((f) => `places.${f}`),
-      body: JSON.stringify({
-        includedTypes: type ? [type] : ["cafe", "restaurant", "coworking_space", "bar", "bakery"],
-        maxResultCount: 20,
-        rankPreference: "POPULARITY",
-        languageCode: locale,
-        locationRestriction: { circle },
-      }),
-    });
-  } else {
-    // Tür seçiliyse metne eklenir; böylece "Kadıköy" araması "kafe Kadıköy" gibi çalışır
-    const textQuery = [type?.replaceAll("_", " "), query]
-      .filter(Boolean)
-      .join(" in ");
-    if (!textQuery) return [];
-    res = await placesFetch("/places:searchText", {
-      method: "POST",
-      fieldMask: SUMMARY_FIELDS.map((f) => `places.${f}`),
-      body: JSON.stringify({
-        textQuery,
-        ...(type ? { includedType: type } : {}),
-        pageSize: 20,
-        languageCode: locale,
-        ...(circle ? { locationBias: { circle } } : {}),
-      }),
-    });
+  // Metin yok ama konum var: yakındaki mekanlar
+  if (!query) {
+    return userLocation ? nearby(userLocation, 3000, type, locale) : [];
   }
 
-  if (!res.ok) {
-    throw new PlacesError(`Places search failed: ${res.status} ${await res.text()}`);
+  // Tür seçiliyse metne eklenir; böylece "Kadıköy" araması "cafe in Kadıköy" olur
+  const textQuery = type ? `${type.replaceAll("_", " ")} in ${query}` : query;
+  const results = await textSearch(textQuery, type, locale, userLocation);
+
+  // Google bazen "Kartal" gibi aramalarda mekanlar yerine bölgenin kendisini
+  // döndürür. İlk sonuç bir bölgeyse, o bölgedeki popüler mekanları getir.
+  const [first] = results;
+  if (first && isArea(first) && hasLocation(first)) {
+    return placesInArea(first, type, locale);
   }
-  const data = (await res.json()) as { places?: PlaceSummary[] };
-  return data.places ?? [];
+
+  // Kısa ve belirsiz aramalar (ör. "Beşiktaş": hem semt hem kulüp adı) bazen hiç
+  // sonuç vermez. Aramaya tür kelimesi eklenerek ("Beşiktaş kafe restoran")
+  // bir kez daha denenir.
+  if (results.length === 0) {
+    const retry = await textSearch(`${query} ${FALLBACK_WORDS[type ?? "all"]}`, type, locale, userLocation);
+    const [area] = retry;
+    if (area && isArea(area) && hasLocation(area)) {
+      return placesInArea(area, type, locale);
+    }
+    return retry.filter((p) => !isArea(p));
+  }
+
+  // Mekan sonuçlarının arasına karışmış bölge/adres kayıtlarını ayıkla
+  return results.filter((p) => !isArea(p));
 }
 
 export async function getPlace(
