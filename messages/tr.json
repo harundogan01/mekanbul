@@ -1,0 +1,65 @@
+{
+  "Metadata": {
+    "title": "Mekanbul: Yakınındaki mekanları keşfet",
+    "description": "Kafe, restoran ve çalışma alanlarını konumuna göre bul."
+  },
+  "Header": {
+    "home": "Ana sayfa",
+    "language": "Dil",
+    "theme": "Tema",
+    "themeLight": "Açık",
+    "themeDark": "Koyu",
+    "themeSystem": "Sistem"
+  },
+  "Home": {
+    "heroTitle": "Yakınındaki en iyi mekanları keşfet",
+    "heroSubtitle": "Kafe, restoran, çalışma alanı ve daha fazlası. Bir yer yaz ya da konumunu paylaş."
+  },
+  "Search": {
+    "placeholder": "Semt, şehir ya da mekan adı (ör. Kadıköy)",
+    "submit": "Ara",
+    "useLocation": "Konumumu kullan",
+    "locating": "Konum alınıyor…",
+    "locationActive": "Konumun kullanılıyor",
+    "clearLocation": "Konumu kaldır",
+    "locationError": "Konum alınamadı. Tarayıcı izinlerini kontrol et.",
+    "typeLabel": "Mekan türü"
+  },
+  "Types": {
+    "all": "Tümü",
+    "cafe": "Kafe",
+    "restaurant": "Restoran",
+    "coworking_space": "Çalışma alanı",
+    "bar": "Bar",
+    "bakery": "Fırın & pastane",
+    "library": "Kütüphane"
+  },
+  "Results": {
+    "loading": "Mekanlar aranıyor…",
+    "count": "{count, plural, =0 {Sonuç bulunamadı} one {# mekan bulundu} other {# mekan bulundu}}",
+    "empty": "Bu aramaya uygun mekan bulamadık. Farklı bir yer ya da tür dene.",
+    "start": "Aramaya başlamak için bir yer yaz ya da konumunu kullan.",
+    "suggestions": "Örnek aramalar",
+    "error": "Mekanlar yüklenirken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "Place": {
+    "openNow": "Şu an açık",
+    "closedNow": "Şu an kapalı",
+    "reviews": "{count, plural, one {# değerlendirme} other {# değerlendirme}}",
+    "noPhoto": "Fotoğraf yok",
+    "back": "Aramaya dön",
+    "hours": "Çalışma saatleri",
+    "contact": "İletişim",
+    "website": "Web sitesi",
+    "phone": "Telefon",
+    "openInMaps": "Google Haritalar'da aç",
+    "about": "Hakkında",
+    "userReviews": "Değerlendirmeler",
+    "notFound": "Mekan bulunamadı.",
+    "loading": "Mekan bilgileri yükleniyor…"
+  },
+  "NotFound": {
+    "title": "Sayfa bulunamadı",
+    "back": "Ana sayfaya dön"
+  }
+}
