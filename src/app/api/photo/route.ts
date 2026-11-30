@@ -20,6 +20,6 @@ export async function GET(request: NextRequest) {
 
   return NextResponse.redirect(uri, {
     status: 302,
-    headers: { "Cache-Control": "public, max-age=3600" },
+    headers: { "Cache-Control": "public, max-age=86400" },
   });
 }

@@ -40,7 +40,8 @@
     "empty": "No places matched this search. Try another area or type.",
     "start": "Type a place or use your location to start.",
     "suggestions": "Try searching",
-    "error": "Something went wrong while loading places. Please try again."
+    "error": "Something went wrong while loading places. Please try again.",
+    "quota": "Today's search limit has been reached. Please try again tomorrow."
   },
   "Place": {
     "openNow": "Open now",
@@ -62,7 +63,9 @@
     "next": "Next review",
     "reviewPosition": "Review {current} of {total}",
     "readMore": "Read more",
-    "showLess": "Show less"
+    "showLess": "Show less",
+    "quota": "Today's search limit has been reached. Please try again tomorrow.",
+    "error": "Something went wrong while loading this place. Please try again."
   },
   "NotFound": {
     "title": "Page not found",

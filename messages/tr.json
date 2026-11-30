@@ -40,7 +40,8 @@
     "empty": "Bu aramaya uygun mekan bulamadık. Farklı bir yer ya da tür dene.",
     "start": "Aramaya başlamak için bir yer yaz ya da konumunu kullan.",
     "suggestions": "Örnek aramalar",
-    "error": "Mekanlar yüklenirken bir sorun oluştu. Lütfen tekrar dene."
+    "error": "Mekanlar yüklenirken bir sorun oluştu. Lütfen tekrar dene.",
+    "quota": "Bugünkü arama limitine ulaşıldı. Lütfen yarın tekrar dene."
   },
   "Place": {
     "openNow": "Şu an açık",
@@ -62,7 +63,9 @@
     "next": "Sonraki yorum",
     "reviewPosition": "Yorum {current} / {total}",
     "readMore": "Devamını oku",
-    "showLess": "Daha az göster"
+    "showLess": "Daha az göster",
+    "quota": "Bugünkü arama limitine ulaşıldı. Lütfen yarın tekrar dene.",
+    "error": "Mekan bilgileri yüklenirken bir sorun oluştu. Lütfen tekrar dene."
   },
   "NotFound": {
     "title": "Sayfa bulunamadı",

@@ -53,17 +53,15 @@ export async function Results({
     );
   }
 
-  let places;
-  try {
-    places = await searchPlaces({ query, type, lat, lng, locale });
-  } catch (err) {
-    console.error(err);
+  const result = await searchPlaces({ query, type, lat, lng, locale });
+  if (!result.ok) {
     return (
       <p role="alert" className="rounded-2xl border border-border bg-surface p-6 text-center text-muted">
-        {t("error")}
+        {result.reason === "quota" ? t("quota") : t("error")}
       </p>
     );
   }
+  const places = result.data;
 
   if (places.length === 0) {
     return (

@@ -5,7 +5,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowLeft, Clock, ExternalLink, Globe, MapPin, Phone } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { getPlace } from "@/lib/places";
-import { photoSrc } from "@/lib/place-types";
+import { LazyPhoto } from "@/components/LazyPhoto";
 import { Rating } from "@/components/Rating";
 import { OpenBadge } from "@/components/OpenBadge";
 import { ReviewCarousel, type Review } from "@/components/ReviewCarousel";
@@ -14,8 +14,8 @@ type Props = PageProps<"/[locale]/place/[id]">;
 
 export async function generateMetadata({ params }: Props) {
   const { locale, id } = await params;
-  const place = await getPlace(id, locale).catch(() => null);
-  return { title: place?.displayName?.text };
+  const result = await getPlace(id, locale);
+  return { title: result.ok ? result.data?.displayName?.text : undefined };
 }
 
 export default async function PlacePage({ params }: Props) {
@@ -40,7 +40,15 @@ export default async function PlacePage({ params }: Props) {
 async function PlaceDetailsView({ params }: { params: Props["params"] }) {
   const { locale, id } = await params;
   const t = await getTranslations({ locale, namespace: "Place" });
-  const place = await getPlace(id, locale);
+  const result = await getPlace(id, locale);
+  if (!result.ok) {
+    return (
+      <p role="alert" className="rounded-2xl border border-border bg-surface p-6 text-center text-muted">
+        {result.reason === "quota" ? t("quota") : t("error")}
+      </p>
+    );
+  }
+  const place = result.data;
   if (!place) notFound();
 
   const photos = place.photos?.slice(0, 5) ?? [];
@@ -62,12 +70,12 @@ async function PlaceDetailsView({ params }: { params: Props["params"] }) {
       {photos.length > 0 && (
         <div className="grid h-64 grid-cols-4 grid-rows-2 gap-2 overflow-hidden rounded-2xl sm:h-96">
           {photos.map((p, i) => (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <LazyPhoto
               key={p.name}
-              src={photoSrc(p.name, i === 0 ? 1200 : 500)}
+              name={p.name}
+              width={i === 0 ? 1200 : 500}
               alt=""
-              className={`size-full object-cover ${i === 0 ? "col-span-4 row-span-2 sm:col-span-2" : "hidden sm:block"}`}
+              className={i === 0 ? "col-span-4 row-span-2 sm:col-span-2" : "hidden sm:block"}
             />
           ))}
         </div>

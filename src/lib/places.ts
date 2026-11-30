@@ -59,7 +59,31 @@ const DETAIL_FIELDS = [
   "reviews",
 ];
 
-export class PlacesError extends Error {}
+export class PlacesError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+/**
+ * Önbellekli fonksiyonların sonucu. Hata fırlatmak yerine sonuç döndürülür,
+ * çünkü Next.js canlı sürümde "use cache" içinden fırlatılan hataların
+ * mesajını gizler ve çağıran taraf kota dolduğunu (429) ayırt edemez.
+ */
+export type PlacesResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; reason: "quota" | "error" };
+
+const failure = (err: unknown): PlacesResult<never> => {
+  console.error(err);
+  return {
+    ok: false,
+    reason: err instanceof PlacesError && err.status === 429 ? "quota" : "error",
+  };
+};
 
 /**
  * Google Places isteği. API anahtarı ortam değişkeninden (GOOGLE_PLACES_API_KEY)
@@ -193,7 +217,7 @@ async function nearby(
     }),
   });
   if (!res.ok) {
-    throw new PlacesError(`Places nearby search failed: ${res.status} ${await res.text()}`);
+    throw new PlacesError(`Places nearby search failed: ${res.status} ${await res.text()}`, res.status);
   }
   const data = (await res.json()) as { places?: PlaceSummary[] };
   return data.places ?? [];
@@ -218,7 +242,7 @@ async function textSearch(
     }),
   });
   if (!res.ok) {
-    throw new PlacesError(`Places search failed: ${res.status} ${await res.text()}`);
+    throw new PlacesError(`Places search failed: ${res.status} ${await res.text()}`, res.status);
   }
   return ((await res.json()) as { places?: TextResult[] }).places ?? [];
 }
@@ -243,16 +267,29 @@ async function placesInArea(
 const hasLocation = (p: TextResult): p is TextResult & { location: LatLng } =>
   p.location !== undefined;
 
-export async function searchPlaces({
+export async function searchPlaces(
+  params: SearchParams,
+): Promise<PlacesResult<PlaceSummary[]>> {
+  "use cache";
+  try {
+    const data = await findPlaces(params);
+    cacheLife("hours");
+    return { ok: true, data };
+  } catch (err) {
+    // Hatalar yalnızca kısa süre saklanır; kota dolduğunda Google'a art arda
+    // istek gitmez ama bir dakika sonra yeniden denenir.
+    cacheLife("seconds");
+    return failure(err);
+  }
+}
+
+async function findPlaces({
   query,
   type,
   lat,
   lng,
   locale,
 }: SearchParams): Promise<PlaceSummary[]> {
-  "use cache";
-  cacheLife("hours");
-
   const userLocation =
     lat !== undefined && lng !== undefined ? { latitude: lat, longitude: lng } : undefined;
 
@@ -291,19 +328,27 @@ export async function searchPlaces({
 export async function getPlace(
   id: string,
   locale: string,
-): Promise<PlaceDetails | null> {
+): Promise<PlacesResult<PlaceDetails | null>> {
   "use cache";
-  cacheLife("hours");
-
-  const res = await placesFetch(
-    `/places/${encodeURIComponent(id)}?languageCode=${encodeURIComponent(locale)}`,
-    { method: "GET", fieldMask: DETAIL_FIELDS },
-  );
-  if (res.status === 404 || res.status === 400) return null;
-  if (!res.ok) {
-    throw new PlacesError(`Place details failed: ${res.status} ${await res.text()}`);
+  try {
+    const res = await placesFetch(
+      `/places/${encodeURIComponent(id)}?languageCode=${encodeURIComponent(locale)}`,
+      { method: "GET", fieldMask: DETAIL_FIELDS },
+    );
+    if (res.status === 404 || res.status === 400) {
+      cacheLife("hours");
+      return { ok: true, data: null };
+    }
+    if (!res.ok) {
+      throw new PlacesError(`Place details failed: ${res.status} ${await res.text()}`, res.status);
+    }
+    const data = (await res.json()) as PlaceDetails;
+    cacheLife("hours");
+    return { ok: true, data };
+  } catch (err) {
+    cacheLife("seconds");
+    return failure(err);
   }
-  return (await res.json()) as PlaceDetails;
 }
 
 /** Fotoğrafın geçici, anahtarsız URL'sini döndürür. */
@@ -312,13 +357,18 @@ export async function getPhotoUri(
   maxWidth: number,
 ): Promise<string | null> {
   "use cache";
-  cacheLife("hours");
-
   const res = await placesFetch(
     `/${name}/media?maxWidthPx=${maxWidth}&skipHttpRedirect=true`,
     { method: "GET", fieldMask: [] },
   );
-  if (!res.ok) return null;
-  const data = (await res.json()) as { photoUri?: string };
-  return data.photoUri ?? null;
+  const photoUri = res.ok ? ((await res.json()) as { photoUri?: string }).photoUri : undefined;
+  if (!photoUri) {
+    // Başarısız sonuç (ör. kota dolu) bir gün boyunca saklanmasın
+    cacheLife("seconds");
+    return null;
+  }
+  // Fotoğraf adresleri bir gün saklanır: aynı fotoğraf gün içinde tekrar
+  // istendiğinde Google'a yeni (ücretli) istek gitmez.
+  cacheLife({ stale: 300, revalidate: 86400, expire: 86400 });
+  return photoUri;
 }

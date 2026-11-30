@@ -2,7 +2,7 @@ import { useTranslations } from "next-intl";
 import { ImageOff, MapPin } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { PlaceSummary } from "@/lib/places";
-import { photoSrc } from "@/lib/place-types";
+import { LazyPhoto } from "./LazyPhoto";
 import { Rating } from "./Rating";
 import { OpenBadge } from "./OpenBadge";
 
@@ -15,15 +15,14 @@ export function PlaceCard({ place }: { place: PlaceSummary }) {
       href={`/place/${place.id}`}
       className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface transition hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-accent"
     >
-      <div className="relative aspect-[4/3] bg-border/50">
+      <div className="relative aspect-[4/3] overflow-hidden bg-border/50">
         {photo ? (
-          // Google fotoğrafları geçici URL'lere yönlendirildiği için next/image yerine <img>
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={photoSrc(photo, 600)}
+          <LazyPhoto
+            name={photo}
+            width={600}
             alt={place.displayName?.text ?? ""}
-            loading="lazy"
-            className="size-full object-cover transition duration-300 group-hover:scale-105"
+            className="size-full"
+            imgClassName="transition duration-300 group-hover:scale-105"
           />
         ) : (
           <div className="grid size-full place-items-center text-muted">
