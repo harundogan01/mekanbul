@@ -9,6 +9,7 @@ Yakınındaki kafe, restoran ve çalışma alanlarını keşfetmeni sağlayan ç
 - **Mekan detayı:** fotoğraflar, puan, çalışma saatleri, iletişim bilgileri ve değerlendirmeler
 - **Çok dilli (i18n):** Türkçe ve İngilizce, URL tabanlı (`/tr`, `/en`), [next-intl](https://next-intl.dev) ile
 - **Tema:** açık, koyu ve sistem teması ([next-themes](https://github.com/pacocoursey/next-themes))
+- **Yüklenebilir uygulama (PWA):** telefonda "Ana ekrana ekle" ile uygulama gibi açılır, internet yokken bilgilendirme sayfası gösterir
 - **Güvenli API kullanımı:** Google Places istekleri yalnızca sunucuda yapılır, anahtar tarayıcıya hiç gönderilmez
 
 ## Teknolojiler
@@ -40,6 +41,20 @@ src/
   app/api/photo/       Fotoğrafları anahtarsız URL'ye yönlendiren route
   components/          Arayüz bileşenleri
 ```
+
+## PWA (telefona yükleme)
+
+Uygulama bir Progressive Web App olarak telefona yüklenebilir:
+
+- **Android (Chrome):** menü → **Uygulamayı yükle** / **Ana ekrana ekle**
+- **iPhone (Safari):** Paylaş → **Ana Ekrana Ekle**
+
+İlgili dosyalar: `src/app/manifest.ts` (ad, ikonlar, renkler), `public/sw.js` (service worker),
+`public/offline.html` (çevrimdışı sayfası), `public/icons/` (ikonlar).
+
+- Service worker yalnızca üretim modunda (`npm run build && npm start`) kaydolur, `npm run dev`'de devre dışıdır.
+- Arama sonuçları ve fotoğraflar service worker tarafından önbelleğe **alınmaz**; Google Places kotası etkilenmez.
+- Telefona yükleme için site HTTPS üzerinden yayında olmalıdır (`localhost` yalnızca bilgisayarda çalışır).
 
 ## Yeni dil eklemek
 

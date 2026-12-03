@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mekanbul · Bağlantı yok</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fafaf9; --fg: #1c1917; --muted: #78716c; --accent: #e11d48; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0c0a09; --fg: #f5f5f4; --muted: #a8a29e; --accent: #fb7185; } }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px; box-sizing: border-box;
+         background: var(--bg); color: var(--fg); font-family: system-ui, -apple-system, sans-serif; text-align: center; }
+  h1 { font-size: 1.25rem; margin: 20px 0 8px; }
+  p { color: var(--muted); margin: 0 0 4px; line-height: 1.5; }
+  .en { margin-top: 16px; font-size: .9rem; }
+  button { margin-top: 24px; padding: 10px 20px; border: 0; border-radius: 999px; background: var(--accent);
+           color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+</style>
+</head>
+<body>
+  <main>
+    <svg width="72" height="72" viewBox="0 0 72 72" role="img" aria-label="mekanbul">
+      <rect width="72" height="72" rx="16" fill="#e11d48"/>
+      <g transform="translate(13.7 13.7) scale(1.86)" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>
+      </g>
+    </svg>
+    <h1>İnternet bağlantısı yok</h1>
+    <p>Mekanları aramak için bağlantın geri geldiğinde tekrar dene.</p>
+    <p class="en">You're offline. Try again when you're back online.</p>
+    <button type="button" onclick="location.reload()">Tekrar dene · Retry</button>
+  </main>
+</body>
+</html>
